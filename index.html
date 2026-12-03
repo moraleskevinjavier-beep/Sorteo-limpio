@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CIRCULO 2027</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-soft: #f0fdfa;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: linear-gradient(160deg, #e2e8f0 0%, var(--bg) 55%, #ecfeff 100%);
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 14px;
+    }
+    .card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.18);
+      overflow: hidden;
+    }
+    .header {
+      background: linear-gradient(135deg, #0f172a, #134e4a);
+      color: #fff;
+      padding: 24px 26px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.16);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    h1 { margin: 0; font-size: 24px; letter-spacing: 0.03em; }
+    .subtitle { margin: 6px 0 0; font-size: 14px; color: #cbd5e1; }
+    .body { padding: 22px 26px 26px; }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    .row:last-of-type { margin-bottom: 0; }
+    .mes { font-weight: 700; font-size: 15px; color: var(--accent); }
+    .nombre {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.03em;
+      background: var(--accent-soft);
+      color: var(--ink);
+      padding: 5px 12px;
+      border-radius: 8px;
+      border: 1px solid #99f6e4;
+    }
+    .actions { margin-top: 18px; display: flex; gap: 10px; }
+    button {
+      flex: 1;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      background: #334155;
+      color: #fff;
+      transition: opacity 0.15s ease;
+    }
+    button:hover { opacity: 0.92; }
+    .nota { margin-top: 14px; font-size: 12px; color: var(--muted); text-align: center; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <header class="header">
+      <span class="badge">Enero – Mayo · 5 Integrantes</span>
+      <h1>CIRCULO 2027</h1>
+      <p class="subtitle">Cronograma oficial de adjudicación mensual</p>
+    </header>
+
+    <section class="body">
+      <div id="lista"></div>
+
+      <div class="actions">
+        <button type="button" id="btnCopiar" onclick="copiar()">Copiar cronograma</button>
+      </div>
+
+      <p class="nota" id="nota"></p>
+    </section>
+  </main>
+
+  <script>
+    const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo"];
+    const PARTICIPANTES = ["DIAZ", "RICARTE", "MORALES", "OLMEDO", "GIL"];
+    const CLAVE = "circulo_2027_sorteo_v1";
+
+    function azar(max) {
+      const b = new Uint32Array(1);
+      crypto.getRandomValues(b);
+      return b[0] % max;
+    }
+
+    function generarCronograma() {
+      const lista = [...PARTICIPANTES];
+      for (let i = lista.length - 1; i > 0; i--) {
+        const j = azar(i + 1);
+        [lista[i], lista[j]] = [lista[j], lista[i]];
+      }
+      return lista;
+    }
+
+    function renderizar(datos) {
+      const cont = document.getElementById("lista");
+      cont.innerHTML = "";
+      MESES.forEach((mes, i) => {
+        const div = document.createElement("div");
+        div.className = "row";
+        div.innerHTML = `<span class="mes">${mes}</span><span class="nombre">${datos.orden[i]}</span>`;
+        cont.appendChild(div);
+      });
+
+      document.getElementById("nota").textContent = `Sorteo realizado el ${datos.fecha}`;
+      window._ordenFinal = datos.orden;
+    }
+
+    function iniciar() {
+      let datos;
+      const guardado = localStorage.getItem(CLAVE);
+
+      if (guardado) {
+        datos = JSON.parse(guardado);
+      } else {
+        datos = {
+          orden: generarCronograma(),
+          fecha: new Date().toLocaleString("es-AR")
+        };
+        localStorage.setItem(CLAVE, JSON.stringify(datos));
+      }
+
+      renderizar(datos);
+    }
+
+    function copiar() {
+      const orden = window._ordenFinal || [];
+      const texto = [
+        "CIRCULO 2027 (Enero - Mayo)",
+        ...MESES.map((m, i) => `${m}: ${orden[i]}`)
+      ].join("\n");
+
+      navigator.clipboard.writeText(texto).then(() => {
+        const btn = document.getElementById("btnCopiar");
+        const original = btn.textContent;
+        btn.textContent = "¡Copiado!";
+        setTimeout(() => { btn.textContent = original; }, 2000);
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", iniciar);
+  </script>
+</body>
+</html>
